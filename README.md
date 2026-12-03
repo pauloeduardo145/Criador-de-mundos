@@ -18,6 +18,7 @@ Com ele é possível criar histórias completas contendo personagens, capítulos
 * 👤 Cadastro completo de personagens
 * 🖼️ Imagem principal para personagens
 * 🖼️ Galeria de imagens com descrição
+* 🧬 Cadastro de espécies, cada uma com sua própria galeria de imagens (quantidade N, com descrição)
 * 📖 Organização por capítulos
 * ⚡ Sistema de poder
 * 📝 Observações
