@@ -24,7 +24,8 @@ def nova_especie(nome, historia, descricao=""):
         "id": str(uuid.uuid4()),
         "nome": nome,
         "historia_id": historia["id"],
-        "descricao": descricao
+        "descricao": descricao,
+        "galeria": []
     }
 
 def novo_personagem(nome, idade,especie,historia,caminho_imagem,personalidade,aparencia,his,relacoes,sistema,hab,nome_poder=""):
