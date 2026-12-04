@@ -62,7 +62,6 @@ class Config:
 
     def _salvar_e_atualizar(self, chave, valor):
         self.config_atual[chave] = valor
-        # substitua pela chamada real, ex.: storage.salvar_config(self.config_atual)
 
     def exibir_geral(self):
         self._limpar_conteudo()

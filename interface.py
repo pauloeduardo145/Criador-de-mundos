@@ -577,6 +577,9 @@ caixa_frame.grid(column=0,row=0,sticky="ew",padx=10,pady=5)
 perfil_config = ctk.CTkButton(caixa_frame,height=10,text="👤",fg_color="black",width=4,font=("Helvetica", 7), command=lambda: perfil.abrir_perfil())
 perfil_config.grid(column=0,row=0,sticky="n",padx=5,pady=5)
 
+config = ctk.CTkButton(caixa_frame,height=10,text="Config",fg_color="black",width=4,font=("Helvetica", 7), command=lambda: config.mostrar())
+config.grid(column=1, row=0,sticky="n",padx=5,pady=5)
+
 #MOSTRAR NO CONTEUDO
 
 lista_conteudo = ctk.CTkFrame(frame_conteudo)
