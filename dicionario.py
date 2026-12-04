@@ -40,9 +40,9 @@ def desenhar_tracos(canvas, tracos, x0, y0, tam, espessura, cor="#f2f2f2"):
 # ---------------------------------------------------------------------------
 
 def mapa_fonte(dicionario):
-    """[(texto_latino_em_minusculas, letra)], maiores primeiro (ex.: 'th' antes de 't')."""
+    """[(texto_latino, letra)], maiores primeiro (ex.: 'th' antes de 't'); preserva maiúsculas/minúsculas."""
     return sorted(
-        ((l["equivale"].casefold(), l) for l in dicionario.get("letras", []) if l.get("equivale")),
+        ((l["equivale"], l) for l in dicionario.get("letras", []) if l.get("equivale")),
         key=lambda par: -len(par[0]))
 
 
@@ -50,6 +50,11 @@ def tokenizar(dicionario, texto):
     """
     Converte um texto em uma lista de itens da fonte:
         ("glifo", letra) | ("espaco", None) | ("quebra", None) | ("desconhecido", caractere)
+
+    A correspondência tenta primeiro o texto exato (para não confundir, por
+    exemplo, "A" e "a" quando são letras diferentes com glifos próprios) e só
+    então cai para uma comparação sem distinção de maiúsculas/minúsculas, caso
+    não exista um glifo cadastrado com a grafia exata.
     """
     mapa = mapa_fonte(dicionario)
     baixo = texto.casefold()
@@ -61,7 +66,9 @@ def tokenizar(dicionario, texto):
         elif ch == " ":
             itens.append(("espaco", None)); i += 1
         else:
-            achou = next(((eq, l) for eq, l in mapa if baixo.startswith(eq, i)), None)
+            achou = next(((eq, l) for eq, l in mapa if texto.startswith(eq, i)), None)
+            if achou is None:
+                achou = next(((eq, l) for eq, l in mapa if baixo.startswith(eq.casefold(), i)), None)
             if achou:
                 itens.append(("glifo", achou[1])); i += len(achou[0])
             else:
