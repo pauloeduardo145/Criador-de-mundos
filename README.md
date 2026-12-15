@@ -29,6 +29,7 @@ Com ele é possível criar histórias completas contendo personagens, capítulos
   * 📖 Dicionários que funcionam como fontes (letras desenhadas, atributos, visualização)
   * 🎨 Desenhar (camadas, pincel, formas, balde, salvamento automático, exportação png/jpeg/jpg/webp)
   * 🪐 Sistemas solares, planetas e galáxia (órbitas animadas, arrastar e soltar, distância em anos-luz)
+  * 🗺 Mapas por espécie e planeta (zoom de continente até casas; bairros, cidades, países, fronteiras, ferrovias, estradas, rios e caminhos genéricos; terreno procedural regenerável; medição de distâncias; população, densidade e PIB por território; relatório em CSV; salvamento automático)
 * 💾 Salvamento automático dos dados
 
 ## 🚀 Tecnologias utilizadas

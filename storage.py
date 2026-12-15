@@ -12,12 +12,14 @@ ARQUIVO_DADOS = os.path.join(PASTA_PROJETO, "historias.json")
 PASTA_GALERIA = os.path.join(PASTA_PROJETO,"GALERIA")
 PASTA_DESENHOS = os.path.join(PASTA_PROJETO,"DESENHOS")
 ARQUIVO_PERFIL = os.path.join(PASTA_PROJETO,"perfil.json")
+PASTA_MAPAS = os.path.join(PASTA_PROJETO, "MAPAS")
 
 # Garante que as pastas existam
 os.makedirs(PASTA_IMAGENS, exist_ok=True)
 os.makedirs(PASTA_BACKUP, exist_ok=True)
 os.makedirs(PASTA_GALERIA, exist_ok=True)
 os.makedirs(PASTA_DESENHOS, exist_ok=True)
+os.makedirs(PASTA_MAPAS, exist_ok=True)
 
 def limpar_backups_antigos(max_quantidade=30):
     arquivos = sorted(
@@ -150,3 +152,52 @@ def salvar_perfil(perfil):
 # dados = carregar_dados()
 # dados.append({"historia": "Nova aventura"})
 # salvar_dados(dados)
+
+# ---------------------------------------------------------------
+# MAPAS  (MAPAS/<historia_id>/<mapa_id>.json  +  .terreno.png)
+# O índice (nome, planeta, espécie) fica em historias.json; o conteúdo
+# pesado de cada mapa fica em arquivo próprio, carregado só ao abrir.
+# ---------------------------------------------------------------
+
+def pasta_mapas_da_historia(historia_id):
+    pasta = os.path.join(PASTA_MAPAS, str(historia_id))
+    os.makedirs(pasta, exist_ok=True)
+    return pasta
+
+def caminho_mapa(historia_id, mapa_id, extensao=".json"):
+    return os.path.join(pasta_mapas_da_historia(historia_id), f"{mapa_id}{extensao}")
+
+def substituir_arquivo_atomico(temporario, destino, manter_bak=True):
+    """Troca `destino` por `temporario` sem nunca deixar um arquivo pela metade."""
+    if manter_bak and os.path.exists(destino):
+        os.replace(destino, destino + ".bak")
+    os.replace(temporario, destino)
+
+def carregar_mapa(historia_id, mapa_id):
+    """Devolve o dict do mapa, ou None se ainda não existir. Usa o .bak se o principal estiver corrompido."""
+    caminho = caminho_mapa(historia_id, mapa_id)
+    for candidato in (caminho, caminho + ".bak"):
+        if not os.path.exists(candidato):
+            continue
+        try:
+            with open(candidato, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Erro ao carregar mapa ({os.path.basename(candidato)}): {e}")
+    return None
+
+def salvar_mapa(historia_id, mapa_id, dados):
+    caminho = caminho_mapa(historia_id, mapa_id)
+    temporario = caminho + ".tmp"
+    with open(temporario, "w", encoding="utf-8") as f:
+        json.dump(dados, f, ensure_ascii=False, separators=(",", ":"))
+    substituir_arquivo_atomico(temporario, caminho)
+
+def excluir_mapa(historia_id, mapa_id):
+    caminho = caminho_mapa(historia_id, mapa_id)
+    for extra in ("", ".bak", ".tmp"):
+        for base in (caminho, caminho_mapa(historia_id, mapa_id, ".terreno.png")):
+            try:
+                os.remove(base + extra)
+            except OSError:
+                pass

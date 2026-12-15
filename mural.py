@@ -509,6 +509,7 @@ class Mural:
       📖 Dicionários        — alfabetos/fontes desenhados letra a letra
       🎨 Desenhar           — tela de desenho com camadas e exportação
       🪐 Sistemas solares   — planetas, órbitas e galáxia
+      🗺 Mapas              — mapas por espécie/planeta: casas, bairros, cidades, países, ferrovias
 
     Para acrescentar uma ferramenta nova basta incluir uma linha em
     `self.ferramentas` (ícone, título, chave na história, janela).
@@ -531,11 +532,13 @@ class Mural:
         from dicionario import DicionarioJanela
         from desenho import DesenhoJanela
         from sistema_solar import SistemaSolarJanela
+        from mapa import MapaJanela
 
         self.calendarios = CalendarioJanela(janela, obter)
         self.dicionarios = DicionarioJanela(janela, obter)
         self.desenhos = DesenhoJanela(janela, obter)
         self.sistemas_solares = SistemaSolarJanela(janela, obter)
+        self.mapas = MapaJanela(janela, obter)
 
         # (ícone, título, texto da contagem, janela)
         self.ferramentas = [
@@ -545,6 +548,7 @@ class Mural:
             ("🪐", "Sistemas solares",
              lambda h: f'{len(h.get("sistemas_solares", []))} sistemas · {len(h.get("planetas", []))} planetas',
              self.sistemas_solares),
+            ("🗺", "Mapas", lambda h: f'{len(h.get("mapas", []))}', self.mapas),
         ]
 
     def limpar_frame_conteudo(self):

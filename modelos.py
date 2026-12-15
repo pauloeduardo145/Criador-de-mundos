@@ -16,7 +16,8 @@ def nova_historia(nome):
         "dicionarios": [],
         "desenhos": [],
         "sistemas_solares": [],
-        "planetas": []
+        "planetas": [],
+        "mapas": []
     }
 
 def nova_especie(nome, historia, descricao=""):
@@ -165,4 +166,17 @@ def novo_planeta(nome):
         "horas_dia": 24.0,
         "sistema_id": "",
         "orbita_id": ""
+    }
+
+def novo_mapa(nome, historia, planeta_id="", especie_id="", largura_km=4000.0, altura_km=2000.0):
+    """Entrada do ÍNDICE de mapas (historia["mapas"]). O conteúdo fica em MAPAS/<historia_id>/<id>.json."""
+    return {
+        "id": str(uuid.uuid4()),
+        "nome": nome,
+        "historia_id": historia["id"],
+        "planeta_id": planeta_id,
+        "especie_id": especie_id,
+        "largura_km": largura_km,
+        "altura_km": altura_km,
+        "atualizado": ""
     }
