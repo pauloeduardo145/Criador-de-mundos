@@ -180,6 +180,95 @@ class JanelaFerramenta:
                 w = ctk.CTkTextbox(corpo, height=campo.get("altura", 80))
                 w.insert("1.0", str(valor))
                 configurar_textbox(w)
+            elif tipo == "multi":
+                # Seleção múltipla: uma caixa de marcação por opção.
+                opcoes = list(campo.get("opcoes", []))
+                selecionados = set(valor or [])
+                quadro = ctk.CTkFrame(corpo, fg_color="transparent", border_width=1,
+                                      border_color="gray35", corner_radius=6)
+                quadro.grid_columnconfigure(0, weight=1)
+                marcas = {}
+
+                def _ao_marcar(c=chave):
+                    ao_mudar and ao_mudar(c, None, widgets)
+
+                if not opcoes:
+                    ctk.CTkLabel(quadro, text=campo.get("vazio", "(nenhuma opção cadastrada)"),
+                                 text_color="gray60").grid(row=0, column=0, sticky="w", padx=8, pady=6)
+                for i, nome_opcao in enumerate(opcoes):
+                    var = ctk.BooleanVar(value=nome_opcao in selecionados)
+                    cb = ctk.CTkCheckBox(quadro, text=nome_opcao, variable=var, command=_ao_marcar)
+                    cb.grid(row=i, column=0, sticky="w", padx=8, pady=4)
+                    marcas[nome_opcao] = var
+                w = quadro
+                w.get = lambda: [n for n, v in marcas.items() if v.get()]
+            elif tipo == "paleta":
+                # Cor padrão (fixa) OU uma cor específica, escolhida numa paleta de 16 cores.
+                opcoes_cor = list(campo.get("paleta", []))
+                cor_padrao = campo.get("padrao", "#ffffff")
+                cor_atual = valor or cor_padrao
+
+                quadro = ctk.CTkFrame(corpo, fg_color="transparent")
+                quadro.grid_columnconfigure(0, weight=1)
+                linha_modo = ctk.CTkFrame(quadro, fg_color="transparent")
+                linha_modo.grid(row=0, column=0, sticky="w", pady=(0, 6))
+                grade = ctk.CTkFrame(quadro, fg_color="transparent")
+                grade.grid(row=1, column=0, sticky="w")
+
+                estado = {"cor": cor_atual}
+                modo_var = ctk.StringVar(
+                    value="padrao" if cor_atual == cor_padrao else "especifica")
+                botoes_cor = {}
+
+                def _repintar():
+                    for cor_sw, botao in botoes_cor.items():
+                        escolhida = cor_sw == estado["cor"]
+                        botao.configure(border_width=3 if escolhida else 1,
+                                        border_color="white" if escolhida else "gray40")
+
+                def _avisar(c=chave):
+                    ao_mudar and ao_mudar(c, estado["cor"], widgets)
+
+                def _usar_padrao():
+                    modo_var.set("padrao")
+                    estado["cor"] = cor_padrao
+                    grade.grid_remove()
+                    _repintar()
+                    _avisar()
+
+                def _usar_especifica():
+                    modo_var.set("especifica")
+                    if estado["cor"] not in opcoes_cor:
+                        estado["cor"] = opcoes_cor[0] if opcoes_cor else cor_padrao
+                    grade.grid()
+                    _repintar()
+                    _avisar()
+
+                def _escolher(cor_sw):
+                    estado["cor"] = cor_sw
+                    _repintar()
+                    _avisar()
+
+                ctk.CTkRadioButton(linha_modo, text="Cor padrão", value="padrao",
+                                   variable=modo_var, command=_usar_padrao
+                                   ).grid(row=0, column=0, padx=(0, 14), sticky="w")
+                ctk.CTkRadioButton(linha_modo, text="Cor específica", value="especifica",
+                                   variable=modo_var, command=_usar_especifica
+                                   ).grid(row=0, column=1, sticky="w")
+
+                for i, cor_sw in enumerate(opcoes_cor):
+                    b = ctk.CTkButton(grade, text="", width=28, height=28, corner_radius=6,
+                                      fg_color=cor_sw, hover_color=cor_sw,
+                                      command=lambda c=cor_sw: _escolher(c))
+                    b.grid(row=i // 8, column=i % 8, padx=3, pady=3)
+                    botoes_cor[cor_sw] = b
+
+                if modo_var.get() != "especifica":
+                    grade.grid_remove()
+                _repintar()
+
+                w = quadro
+                w.get = lambda: estado["cor"]
             else:
                 w = ctk.CTkEntry(corpo, placeholder_text=campo.get("placeholder", ""))
                 if valor != "":
@@ -197,6 +286,8 @@ class JanelaFerramenta:
                     valores[chave] = w.get("1.0", "end-1c").strip()
                 elif tipos[chave] == "check":
                     valores[chave] = bool(w.var.get())
+                elif tipos[chave] in ("multi", "paleta"):
+                    valores[chave] = w.get()
                 else:
                     valores[chave] = w.get().strip()
             return valores

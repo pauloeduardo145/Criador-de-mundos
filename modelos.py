@@ -161,7 +161,7 @@ def novo_planeta(nome):
         "diametro_km": 12742.0,
         "estacoes": False,
         "luas": 0,
-        "especie_id": "",
+        "especies_ids": [],   # um planeta pode ter várias espécies vivendo nele
         "dias_ano": 365.0,
         "horas_dia": 24.0,
         "sistema_id": "",

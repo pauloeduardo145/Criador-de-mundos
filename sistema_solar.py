@@ -17,6 +17,13 @@ from undo import HistoricoDesfazer
 TAMANHOS = ["Minúsculo", "Pequeno", "Médio", "Grande", "Gigante"]
 SEM_ESPECIE = "(nenhuma)"
 SEM_CALENDARIO = "(nenhum — informar manualmente)"
+COR_PADRAO_PLANETA = "#4aa3ff"
+PALETA_CORES_PLANETA = [
+    "#000000", "#7f7f7f", "#c0c0c0", "#ffffff",
+    "#ff0000", "#7f0000", "#ffa500", "#7f3f00",
+    "#ffff00", "#7f7f00", "#00ff00", "#007f00",
+    "#00ffff", "#007f7f", "#0000ff", "#7f00ff",
+]
 ZOOM_SISTEMA_ENTRADA = 120.0     # px por ano-luz ao "mergulhar" em um sistema
 RAIO_CLIQUE_SISTEMA = 16
 FATOR_MINIMO = 0.05
@@ -73,6 +80,18 @@ class SistemaSolarJanela(JanelaFerramenta):
     def _especie(self, eid):
         return next((e for e in self.especies() if e["id"] == eid), None) if eid else None
 
+    def _ids_especies_planeta(self, planeta):
+        """Um planeta pode ter várias espécies (especies_ids). Mantém compatibilidade
+        com planetas antigos, que guardavam uma única espécie em especie_id."""
+        ids = planeta.get("especies_ids")
+        if ids is None:
+            antigo = planeta.get("especie_id")
+            ids = [antigo] if antigo else []
+        return ids
+
+    def _especies_do_planeta(self, planeta):
+        return [e for e in (self._especie(eid) for eid in self._ids_especies_planeta(planeta)) if e]
+
     def _calendario(self, cid):
         return next((c for c in self.calendarios() if c["id"] == cid), None) if cid else None
 
@@ -84,8 +103,12 @@ class SistemaSolarJanela(JanelaFerramenta):
         return None, None
 
     def _calendario_da_especie(self, planeta):
-        esp = self._especie(planeta.get("especie_id"))
-        return self._calendario(esp.get("calendario_id")) if esp else None
+        """Calendário herdado: o da primeira espécie do planeta que já tiver um."""
+        for esp in self._especies_do_planeta(planeta):
+            cal = self._calendario(esp.get("calendario_id"))
+            if cal is not None:
+                return cal
+        return None
 
     def info_tempo(self, planeta):
         """(dias_por_ano, horas_por_dia, origem). Herda do calendário da espécie, se houver."""
@@ -374,12 +397,13 @@ class SistemaSolarJanela(JanelaFerramenta):
         else:
             p = self._planeta(ident)
             dias, horas, origem = self.info_tempo(p)
-            esp = self._especie(p.get("especie_id"))
+            esps = self._especies_do_planeta(p)
+            nomes_esps = ", ".join(e["nome"] for e in esps) if esps else "—"
             s, o = self._orbita_do_planeta(p)
             txt = (f"PLANETA {p['nome']}\nTamanho: {p['tamanho']}\nDiâmetro: {p['diametro_km']:,.0f} km\n"
                    f"Peso: {p['peso'] or '—'}\nLuas: {p.get('luas', 0)}\n"
                    f"Estações: {'Sim' if p['estacoes'] else 'Não'}\n"
-                   f"Espécie: {esp['nome'] if esp else '—'}\n"
+                   f"Espécies: {nomes_esps}\n"
                    f"Ano: {dias:g} dias · dia: {horas:g} h\n({origem})\n"
                    f"Local: {(s['nome'] + ', órbita ' + format(o['raio'], 'g') + ' UA') if s else 'no armazenamento'}")
         self.lbl_info.configure(text=txt)
@@ -1042,21 +1066,23 @@ class SistemaSolarJanela(JanelaFerramenta):
         base = planeta or novo_planeta("")
         especies = self.especies()
         calendarios = self.calendarios()
-        nomes_esp = [SEM_ESPECIE] + [e["nome"] for e in especies]
+        nomes_esp = [e["nome"] for e in especies]
         nomes_cal = [SEM_CALENDARIO] + [c["nome"] for c in calendarios]
-        esp0 = self._especie(base["especie_id"])
+        especies_base = self._especies_do_planeta(base)
 
         campos = [
             {"chave": "nome", "rotulo": "Nome do planeta:", "tipo": "entry", "valor": base["nome"]},
-            {"chave": "cor", "rotulo": "Cor (#rrggbb):", "tipo": "entry", "valor": base["cor"]},
+            {"chave": "cor", "rotulo": "Cor do planeta:", "tipo": "paleta", "valor": base["cor"],
+             "paleta": PALETA_CORES_PLANETA, "padrao": COR_PADRAO_PLANETA},
             {"chave": "tamanho", "rotulo": "Tamanho:", "tipo": "menu", "opcoes": TAMANHOS, "valor": base["tamanho"]},
             {"chave": "diametro", "rotulo": "Diâmetro (km):", "tipo": "entry", "valor": f"{base['diametro_km']:g}"},
             {"chave": "peso", "rotulo": "Peso / massa (ex.: 5,97e24 kg):", "tipo": "entry", "valor": base["peso"]},
             {"chave": "luas", "rotulo": "Quantidade de luas:", "tipo": "entry", "valor": str(base.get("luas", 0))},
             {"chave": "estacoes", "rotulo": "Tem estações do ano", "tipo": "check", "valor": base["estacoes"]},
-            {"chave": "especie", "rotulo": "Espécie que vive neste planeta:", "tipo": "menu",
-             "opcoes": nomes_esp, "valor": esp0["nome"] if esp0 else SEM_ESPECIE},
-            {"chave": "vinculo", "rotulo": "Calendário da espécie (se a espécie ainda não tiver um):",
+            {"chave": "especies", "rotulo": "Espécies que vivem neste planeta:", "tipo": "multi",
+             "opcoes": nomes_esp, "valor": [e["nome"] for e in especies_base],
+             "vazio": "(nenhuma espécie cadastrada nesta história)"},
+            {"chave": "vinculo", "rotulo": "Calendário para a espécie sem calendário (se houver):",
              "tipo": "menu", "opcoes": nomes_cal, "valor": SEM_CALENDARIO},
             {"chave": "dias_ano", "rotulo": "Duração do ano (dias):", "tipo": "entry", "valor": f"{base['dias_ano']:g}"},
             {"chave": "horas_dia", "rotulo": "Duração do dia (horas):", "tipo": "entry", "valor": f"{base['horas_dia']:g}"},
@@ -1068,24 +1094,30 @@ class SistemaSolarJanela(JanelaFerramenta):
             entry.insert(0, texto)
             entry.configure(state="normal" if ativo else "disabled")
 
+        def _selecionadas(widgets):
+            nomes = set(widgets["especies"].get())
+            return [e for e in especies if e["nome"] in nomes]
+
         def sincronizar(chave=None, valor=None, widgets=None):
             widgets = widgets or ws
-            esp = next((e for e in especies if e["nome"] == widgets["especie"].get()), None)
+            sel = _selecionadas(widgets)
             menu = widgets["vinculo"]
+            com_calendario = next((e for e in sel if self._calendario(e.get("calendario_id"))), None)
+            sem_calendario = next((e for e in sel if not self._calendario(e.get("calendario_id"))), None)
             cal = None
-            if esp is None:
-                menu.configure(values=[SEM_CALENDARIO], state="disabled")
-                menu.set(SEM_CALENDARIO)
-            elif self._calendario(esp.get("calendario_id")):
-                cal = self._calendario(esp["calendario_id"])
-                texto = f'{cal["nome"]} (herdado da espécie)'
+            if com_calendario is not None:
+                cal = self._calendario(com_calendario["calendario_id"])
+                texto = f'{cal["nome"]} (herdado de "{com_calendario["nome"]}")'
                 menu.configure(values=[texto], state="disabled")
                 menu.set(texto)
-            else:
+            elif sem_calendario is not None:
                 atual = menu.get()
                 menu.configure(values=nomes_cal, state="normal")
                 menu.set(atual if atual in nomes_cal else SEM_CALENDARIO)
                 cal = next((c for c in calendarios if c["nome"] == menu.get()), None)
+            else:
+                menu.configure(values=[SEM_CALENDARIO], state="disabled")
+                menu.set(SEM_CALENDARIO)
             if cal is not None:
                 definir(widgets["dias_ano"], f"{dias_do_ano(cal, cal['ano_inicial'])}", False)
                 definir(widgets["horas_dia"], f"{cal.get('horas_dia', 24):g}", False)
@@ -1112,14 +1144,16 @@ class SistemaSolarJanela(JanelaFerramenta):
                 return "A duração do ano e do dia precisam ser números maiores que zero."
 
             alvo = planeta or novo_planeta(nome)
-            esp = next((e for e in especies if e["nome"] == v["especie"]), None)
-            if esp is not None and not self._calendario(esp.get("calendario_id")):
+            sel = [e for e in especies if e["nome"] in set(v["especies"])]
+            sem_calendario = next((e for e in sel if not self._calendario(e.get("calendario_id"))), None)
+            if sem_calendario is not None:
                 cal = next((c for c in calendarios if c["nome"] == v["vinculo"]), None)
                 if cal is not None:
-                    esp["calendario_id"] = cal["id"]       # a espécie passa a ter esse calendário
+                    sem_calendario["calendario_id"] = cal["id"]   # a espécie passa a ter esse calendário
 
             alvo.update(nome=nome, cor=v["cor"], tamanho=v["tamanho"], diametro_km=diam, peso=v["peso"],
-                        estacoes=bool(v["estacoes"]), luas=int(luas), especie_id=esp["id"] if esp else "",
+                        estacoes=bool(v["estacoes"]), luas=int(luas),
+                        especies_ids=[e["id"] for e in sel],
                         dias_ano=dias, horas_dia=horas)
             if novo:
                 self.planetas().append(alvo)

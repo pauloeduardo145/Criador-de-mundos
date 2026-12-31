@@ -57,6 +57,34 @@ def remover_poderes_fraquezas(dados):
 
     return alterou
 
+def migrar_especies_planeta(dados):
+    """Planetas antigos guardavam uma única espécie em 'especie_id'. Agora um
+    planeta pode ter várias espécies, em 'especies_ids' (lista). Converte o
+    formato antigo para o novo, sem perder o vínculo já existente."""
+    alterou = False
+
+    if not isinstance(dados, list):
+        return alterou
+
+    for historia in dados:
+        if not isinstance(historia, dict):
+            continue
+
+        for planeta in historia.get("planetas", []):
+            if not isinstance(planeta, dict):
+                continue
+
+            if "especies_ids" not in planeta:
+                antigo = planeta.pop("especie_id", "")
+                planeta["especies_ids"] = [antigo] if antigo else []
+                alterou = True
+            elif "especie_id" in planeta:
+                # já migrado antes, mas sobrou a chave antiga: só remove
+                planeta.pop("especie_id", None)
+                alterou = True
+
+    return alterou
+
 def carregar_dados():
     if not os.path.exists(ARQUIVO_DADOS):
         return []
@@ -68,12 +96,14 @@ def carregar_dados():
         return []
 
     try:
-        if remover_poderes_fraquezas(dados):
+        alterou = remover_poderes_fraquezas(dados)
+        alterou = migrar_especies_planeta(dados) or alterou
+        if alterou:
             shutil.copy2(ARQUIVO_DADOS, os.path.join(PASTA_PROJETO, "historias_antes_da_limpeza.json"))
             with open(ARQUIVO_DADOS, "w", encoding="utf-8") as f:
                 json.dump(dados, f, ensure_ascii=False, indent=4)
     except Exception as e:
-        print(f"Erro ao limpar poderes e fraquezas: {e}")
+        print(f"Erro ao limpar/migrar dados: {e}")
 
     return dados
     

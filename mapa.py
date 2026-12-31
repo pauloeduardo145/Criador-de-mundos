@@ -86,6 +86,16 @@ def _por_id(lista, ident):
     return next((x for x in lista if x["id"] == ident), None) if ident else None
 
 
+def _planeta_tem_especie(planeta, especie_id):
+    """Um planeta pode ter várias espécies (especies_ids). Mantém compatibilidade
+    com planetas antigos, que guardavam uma única espécie em especie_id."""
+    ids = planeta.get("especies_ids")
+    if ids is None:
+        antigo = planeta.get("especie_id")
+        ids = [antigo] if antigo else []
+    return especie_id in ids
+
+
 def _planeta_do_mapa(est):
     M = est["M"]
     return _por_id(_planetas(est), M["meta"].get("planeta_id")) if M else None
@@ -1630,7 +1640,7 @@ def _planetas_da_especie(est, nome_especie):
     todos = _planetas(est)
     if esp is None:
         return todos
-    return [p for p in todos if p.get("especie_id") == esp["id"]] or todos
+    return [p for p in todos if _planeta_tem_especie(p, esp["id"])] or todos
 
 
 def _aplicar_escala(est, valor_escala, nome_planeta, widgets):
@@ -1674,7 +1684,7 @@ def _ao_mudar_vinculo(est, chave, valor, widgets):
         widgets["planeta"].set(nomes[0])
         esp = next((e for e in _especies(est) if e["nome"] == valor), None)
         if esp:
-            pl = next((p for p in _planetas(est) if p.get("especie_id") == esp["id"]), None)
+            pl = next((p for p in _planetas(est) if _planeta_tem_especie(p, esp["id"])), None)
             if pl:
                 widgets["planeta"].set(pl["nome"])
 
@@ -1685,7 +1695,7 @@ def formulario_novo_mapa(est):
     n = len(_lista_mapas(est)) + 1
     especies = _especies(est)
     esp0 = especies[0]["id"] if especies else ""
-    pl0 = next((p["id"] for p in _planetas(est) if esp0 and p.get("especie_id") == esp0), "")
+    pl0 = next((p["id"] for p in _planetas(est) if esp0 and _planeta_tem_especie(p, esp0)), "")
     campos = _campos_vinculo(est, f"Mapa {n}", esp0, pl0)
     campos += [
         {"chave": "escala", "rotulo": "Escala do mapa:", "tipo": "menu", "opcoes": list(ESCALAS), "valor": "Região (4.000 × 2.000 km)"},

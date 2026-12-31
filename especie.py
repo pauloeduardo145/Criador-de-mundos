@@ -235,6 +235,11 @@ class Especie:
 
         historia["especies"].remove(especie)
 
+        # Remove o vínculo desta espécie de qualquer planeta que a tivesse.
+        for planeta in historia.get("planetas", []):
+            if isinstance(planeta, dict) and especie["id"] in (planeta.get("especies_ids") or []):
+                planeta["especies_ids"].remove(especie["id"])
+
         historias.atualizar()
 
         if self.apos_criar:
