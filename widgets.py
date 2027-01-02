@@ -4,12 +4,6 @@ from modelos import nova_historia, novo_personagem, novo_capitulo,novo_sistemapo
 from PIL import Image
 
 def vincular_toplevel(toplevel, mestre):
-    """
-    Torna `toplevel` filha da janela principal (a CTk do interface.py).
-    - transient: não ganha botão próprio na barra de tarefas, fica sempre à
-      frente da principal e é minimizada/restaurada junto com ela;
-    - como `mestre` é o pai no Tk, fechar a janela principal destrói a filha.
-    """
     toplevel.transient(mestre.winfo_toplevel())
     return toplevel
 
@@ -18,36 +12,59 @@ def mostrar_frame(frame):
     frame.place(relx=0.5, rely=0.5, anchor="center")
     frame.lift()
 
-def criar_historia(texto):
+def criar_historia(
+        texto,
+        descricao="",
+        sinopse="",
+        genero="",
+        tags=None,
+        status="Planejamento",
+        classificacao="Livre"
+    ):
+        if not texto.strip():
+            print("Digite um nome.")
+            return None
 
-    if not texto.strip():
-        print("Digite um nome.")
-        return
+        for h in historias.Historias:
+            if h["nome"].casefold() == texto.casefold():
+                print("Já existe uma história com esse nome.")
+                return None
 
-    for h in historias.Historias:
-        if h["nome"] == texto:
-            print("Já existe uma história com esse nome.")
-            return h
+        historia = nova_historia(
+            texto,
+            descricao,
+            sinopse,
+            genero,
+            tags,
+            status,
+            classificacao
+        )
 
-    historia = nova_historia(texto)
+        historias.Historias.append(historia)
 
-    historias.Historias.append(historia)
+        historias.atualizar()
 
-    print(historias.Historias)
-
-    historias.atualizar()
-
-    return historia
+        return historia
 
 def ocultar_frame(frame):
     frame.place_forget()
 
-def criar_label(nova_historia, frame_historia, callback=None, row=0):
-    label = ctk.CTkButton(frame_historia, text=nova_historia["nome"], command=lambda:callback(nova_historia)
-            if callback else None)
-    label.grid(column=0,row=row,sticky="ew",pady=3)
+def criar_label(nova_historia, frame_historia, callback=None, callback_editar=None,row=0):
 
-    return label
+    #frame individual para a historia.
+    frame = ctk.CTkFrame(frame_historia)
+    frame.grid(column=0, row=row)
+    frame.grid_columnconfigure(0, weight=1)
+
+    # Botão de selecionar história
+    botao_historia = ctk.CTkButton(frame,text=nova_historia["nome"],command=lambda: callback(nova_historia) if callback else None)
+    botao_historia.grid(column=0, row=0, sticky="ew", padx=3, pady=3)
+
+    # Botão de editar história
+    botao_editar = ctk.CTkButton(frame,text="Editar",width=40,command=lambda: callback_editar(nova_historia) if callback_editar else None)
+    botao_editar.grid(column=1, row=0, padx=3, pady=3)
+
+    return frame
 
 def criar_especie(historia, nome, descricao):
 

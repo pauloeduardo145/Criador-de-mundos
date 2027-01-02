@@ -1,9 +1,16 @@
 import uuid
 
-def nova_historia(nome):
+def nova_historia(nome,descricao="",sinopse="",genero="",tags=None,status="Planejamento",classificacao="Livre"):
     return {
         "nome": nome,
-        "id":str(uuid.uuid4()),
+        "descricao": descricao,
+        "sinopse": sinopse,
+        "genero": genero,
+        "tags": tags if tags is not None else [],
+        "classificacao": classificacao,
+        "status": status,
+
+        "id": str(uuid.uuid4()),
         "imagem": "",
         "ultima_edicao": "",
         "capitulos": [],

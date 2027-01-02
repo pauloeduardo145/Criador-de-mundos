@@ -665,9 +665,21 @@ def carregar():
 
     historia_json = os.path.expanduser("~/Documentos/Criador de Mundos/historias.json")
 
-    chaves = ["personagens", "capitulos", "sistemas_poder", "observacoes", "arcos", "especies",
-              "calendarios", "dicionarios", "desenhos", "sistemas_solares", "planetas"]
-
+    chaves = [
+        "capitulos",
+        "personagens",
+        "sistemas_poder",
+        "observacoes",
+        "arcos",
+        "especies",
+        "mural",
+        "calendarios",
+        "dicionarios",
+        "sistemas_solares",
+        "planetas",
+        "desenhos",
+        "mapas"
+    ]
     with open(historia_json, "r", encoding="utf-8") as f:
         historias = json.load(f)
 
